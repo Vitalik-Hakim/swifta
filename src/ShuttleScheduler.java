@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -14,7 +14,7 @@ public class ShuttleScheduler {
     private List<Shuttle> shuttles;
 
     public ShuttleScheduler() {
-        bookings = new HashMap<>();
+        bookings = new LinkedHashMap<>(); // keeps booking order, so waitlists reload in the right order
         shuttles = new ArrayList<>();
     }
 
@@ -76,6 +76,11 @@ public class ShuttleScheduler {
             sh.getWaitlist().remove(booking.getStudent());
         }
         booking.cancel();
+    }
+
+    // Every booking made so far, oldest first (including cancelled ones)
+    public List<Booking> getAllBookings() {
+        return new ArrayList<>(bookings.values());
     }
 
     public List<Student> getPassengers(Shuttle sh) {

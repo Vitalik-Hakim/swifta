@@ -1,4 +1,5 @@
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -73,6 +74,8 @@ public class Shuttle {
     }
 
     public String toString() {
-        return shuttleId + " - " + route.getName() + " at " + departureTime;
+        // Shows the time like "Thu 26 Nov, 10:32"
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm");
+        return shuttleId + " - " + route.getName() + " at " + departureTime.format(format);
     }
 }
