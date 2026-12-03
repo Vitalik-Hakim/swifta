@@ -26,9 +26,9 @@ public class Shuttle {
         return passengers.size() < capacity;
     }
 
-    public void addPassenger(Student s) {
+    public void addPassenger(Student s) throws ShuttleFullException {
         if (!hasFreeSeat()) {
-            throw new IllegalStateException("Shuttle " + shuttleId + " is full");
+            throw new ShuttleFullException("Shuttle " + shuttleId + " is full");
         }
         passengers.add(s);
     }

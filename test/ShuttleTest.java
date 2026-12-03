@@ -23,20 +23,20 @@ public class ShuttleTest {
     }
 
     @Test
-    public void hasFreeSeatUntilFull() {
+    public void hasFreeSeatUntilFull() throws Exception {
         assertTrue(shuttle.hasFreeSeat());
         shuttle.addPassenger(ama);
         assertFalse(shuttle.hasFreeSeat());
     }
 
     @Test
-    public void addPassengerToFullShuttleFails() {
+    public void addPassengerToFullShuttleFails() throws Exception {
         shuttle.addPassenger(ama);
-        assertThrows(IllegalStateException.class, () -> shuttle.addPassenger(kofi));
+        assertThrows(ShuttleFullException.class, () -> shuttle.addPassenger(kofi));
     }
 
     @Test
-    public void removePassengerPromotesFirstOnWaitlist() {
+    public void removePassengerPromotesFirstOnWaitlist() throws Exception {
         shuttle.addPassenger(ama);
         shuttle.joinWaitlist(kofi);
         shuttle.joinWaitlist(esi);
@@ -50,14 +50,14 @@ public class ShuttleTest {
     }
 
     @Test
-    public void removePassengerWithEmptyWaitlistReturnsNull() {
+    public void removePassengerWithEmptyWaitlistReturnsNull() throws Exception {
         shuttle.addPassenger(ama);
         assertNull(shuttle.removePassenger(ama));
         assertTrue(shuttle.hasFreeSeat());
     }
 
     @Test
-    public void removePassengerWhoIsNotOnShuttleFails() {
+    public void removePassengerWhoIsNotOnShuttleFails() throws Exception {
         assertThrows(IllegalArgumentException.class, () -> shuttle.removePassenger(ama));
     }
 }

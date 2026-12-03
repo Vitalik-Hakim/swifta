@@ -1,3 +1,6 @@
 out/
 bookings.csv
 .DS_Store
+docs/
+run.bat
+run.sh

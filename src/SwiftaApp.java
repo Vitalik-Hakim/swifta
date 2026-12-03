@@ -24,6 +24,7 @@ import javafx.stage.Stage;
 public class SwiftaApp extends Application {
 
     private static final String SAVE_FILE = "bookings.csv";
+    private static final String SAMPLE_FILE = "sample-bookings.csv";
 
     private ShuttleScheduler scheduler = new ShuttleScheduler();
 
@@ -73,12 +74,18 @@ public class SwiftaApp extends Application {
         }
     }
 
+    // Loads the bookings saved last time. On the very first run there are none,
+    // so it loads the sample bookings instead.
     private void loadSavedBookings() {
-        if (!new File(SAVE_FILE).exists()) {
+        String file = SAVE_FILE;
+        if (!new File(file).exists()) {
+            file = SAMPLE_FILE;
+        }
+        if (!new File(file).exists()) {
             return;
         }
         try {
-            scheduler.loadFromFile(SAVE_FILE);
+            scheduler.loadFromFile(file);
         } catch (IOException | RuntimeException e) {
             showError("Could not load saved bookings: " + e.getMessage());
         }
@@ -173,7 +180,7 @@ public class SwiftaApp extends Application {
                 showInfo("Seat booked!\nBooking ID: " + booking.getBookingId()
                         + "\nFare: GHS " + booking.getFare());
             }
-        } catch (RuntimeException e) {
+        } catch (BookingException | IllegalArgumentException e) {
             showError(e.getMessage());
         }
         refreshScreens();
@@ -188,7 +195,7 @@ public class SwiftaApp extends Application {
         try {
             scheduler.cancel(booking.getBookingId());
             showInfo("Booking " + booking.getBookingId() + " cancelled.");
-        } catch (RuntimeException e) {
+        } catch (BookingException e) {
             showError(e.getMessage());
         }
         refreshScreens();

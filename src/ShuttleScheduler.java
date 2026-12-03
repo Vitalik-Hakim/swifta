@@ -26,14 +26,17 @@ public class ShuttleScheduler {
         return shuttles;
     }
 
-    public Booking book(Student s, Shuttle sh, Stop dropOff) {
+    // Books a seat. If the shuttle is full, the student goes on the waitlist instead.
+    // Throws BookingClosedException if the route has stopped taking bookings for this trip,
+    // or DuplicateBookingException if the student already has a booking on this shuttle.
+    public Booking book(Student s, Shuttle sh, Stop dropOff) throws BookingException {
         if (!sh.getRoute().isBookingOpen(LocalDateTime.now(), sh.getDepartureTime())) {
-            throw new IllegalStateException("Bookings are closed for shuttle " + sh.getShuttleId());
+            throw new BookingClosedException("Bookings are closed for shuttle " + sh.getShuttleId());
         }
 
         for (Booking b : bookings.values()) {
             if (b.getStudent().equals(s) && b.getShuttle() == sh && !b.getStatus().equals("CANCELLED")) {
-                throw new IllegalStateException(s.getName() + " already has a booking on shuttle " + sh.getShuttleId());
+                throw new DuplicateBookingException(s.getName() + " already has a booking on shuttle " + sh.getShuttleId());
             }
         }
 
@@ -51,13 +54,15 @@ public class ShuttleScheduler {
         return booking;
     }
 
-    public void cancel(String bookingId) {
+    // Cancels a booking. If it had a seat, the next student on the waitlist gets it.
+    // Throws BookingNotFoundException for an unknown ID, or BookingException if it is already cancelled.
+    public void cancel(String bookingId) throws BookingException {
         Booking booking = bookings.get(bookingId);
         if (booking == null) {
-            throw new IllegalArgumentException("No booking with ID " + bookingId);
+            throw new BookingNotFoundException("No booking with ID " + bookingId);
         }
         if (booking.getStatus().equals("CANCELLED")) {
-            throw new IllegalStateException("Booking " + bookingId + " is already cancelled");
+            throw new BookingException("Booking " + bookingId + " is already cancelled");
         }
 
         Shuttle sh = booking.getShuttle();
@@ -98,10 +103,16 @@ public class ShuttleScheduler {
         out.close();
     }
 
+    // Loads bookings from a file. The shuttles must already be added, and have no bookings yet.
+    // Blank lines and lines starting with # are skipped.
     public void loadFromFile(String path) throws IOException {
         BufferedReader in = new BufferedReader(new FileReader(path));
         String line = in.readLine();
         while (line != null) {
+            if (line.isBlank() || line.startsWith("#")) {
+                line = in.readLine();
+                continue;
+            }
             String[] parts = line.split(",");
             Student s = new Student(parts[1], parts[2], parts[3]);
             Shuttle sh = findShuttle(parts[4]);
@@ -111,7 +122,12 @@ public class ShuttleScheduler {
             Booking booking = new Booking(parts[0], s, sh, stop);
             booking.setStatus(status);
             if (status.equals("CONFIRMED")) {
-                sh.addPassenger(s);
+                try {
+                    sh.addPassenger(s);
+                } catch (ShuttleFullException e) {
+                    in.close();
+                    throw new IOException("The file has more bookings than seats on shuttle " + sh.getShuttleId());
+                }
             } else if (status.equals("WAITLISTED")) {
                 sh.joinWaitlist(s);
             }

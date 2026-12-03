@@ -1,0 +1,9 @@
+# Sample bookings, loaded the first time the app runs (when there is no bookings.csv yet).
+# Format: bookingId,studentId,name,email,shuttleId,dropOffStopId,status
+# SH1 (Campus Loop, 3 seats) is full and Yaw is waiting. Cancel Ama's B1 and Yaw gets the seat.
+B1,10010001,Ama Mensah,ama.mensah@ashesi.edu.gh,SH1,S3,CONFIRMED
+B2,10010002,Kofi Boateng,kofi.boateng@ashesi.edu.gh,SH1,S2,CONFIRMED
+B3,10010003,Esi Owusu,esi.owusu@ashesi.edu.gh,SH1,S3,CONFIRMED
+B4,10010004,Yaw Asante,yaw.asante@ashesi.edu.gh,SH1,S1,WAITLISTED
+B5,10010005,Akosua Darko,akosua.darko@ashesi.edu.gh,SH2,S4,CONFIRMED
+B6,10010001,Ama Mensah,ama.mensah@ashesi.edu.gh,SH2,S5,CANCELLED

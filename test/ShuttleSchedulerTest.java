@@ -1,7 +1,6 @@
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -45,7 +44,7 @@ public class ShuttleSchedulerTest {
     }
 
     @Test
-    public void bookGivesConfirmedSeatAndFare() {
+    public void bookGivesConfirmedSeatAndFare() throws Exception {
         Booking b = scheduler.book(ama, townShuttle, madina);
 
         assertEquals("CONFIRMED", b.getStatus());
@@ -54,7 +53,7 @@ public class ShuttleSchedulerTest {
     }
 
     @Test
-    public void bookOnFullShuttleJoinsWaitlist() {
+    public void bookOnFullShuttleJoinsWaitlist() throws Exception {
         scheduler.book(ama, townShuttle, gate);
         Booking b = scheduler.book(kofi, townShuttle, gate);
 
@@ -64,18 +63,18 @@ public class ShuttleSchedulerTest {
     }
 
     @Test
-    public void duplicateBookingIsRejected() {
+    public void duplicateBookingIsRejected() throws Exception {
         scheduler.book(ama, townShuttle, gate);
-        assertThrows(IllegalStateException.class, () -> scheduler.book(ama, townShuttle, gate));
+        assertThrows(DuplicateBookingException.class, () -> scheduler.book(ama, townShuttle, gate));
     }
 
     @Test
-    public void bookingAfterEventClosingTimeIsRejected() {
-        assertThrows(IllegalStateException.class, () -> scheduler.book(ama, eventShuttle, gate));
+    public void bookingAfterEventClosingTimeIsRejected() throws Exception {
+        assertThrows(BookingClosedException.class, () -> scheduler.book(ama, eventShuttle, gate));
     }
 
     @Test
-    public void cancelPromotesNextStudentOnWaitlist() {
+    public void cancelPromotesNextStudentOnWaitlist() throws Exception {
         Booking first = scheduler.book(ama, townShuttle, gate);
         Booking second = scheduler.book(kofi, townShuttle, gate);
         Booking third = scheduler.book(esi, townShuttle, gate);
@@ -89,7 +88,7 @@ public class ShuttleSchedulerTest {
     }
 
     @Test
-    public void cancelWaitlistedBookingRemovesFromWaitlist() {
+    public void cancelWaitlistedBookingRemovesFromWaitlist() throws Exception {
         scheduler.book(ama, townShuttle, gate);
         Booking waiting = scheduler.book(kofi, townShuttle, gate);
 
@@ -100,26 +99,26 @@ public class ShuttleSchedulerTest {
     }
 
     @Test
-    public void cancelFreesSeatWhenNobodyIsWaiting() {
+    public void cancelFreesSeatWhenNobodyIsWaiting() throws Exception {
         Booking b = scheduler.book(ama, townShuttle, gate);
         scheduler.cancel(b.getBookingId());
         assertTrue(townShuttle.hasFreeSeat());
     }
 
     @Test
-    public void cancelUnknownBookingIdFails() {
-        assertThrows(IllegalArgumentException.class, () -> scheduler.cancel("B999"));
+    public void cancelUnknownBookingIdFails() throws Exception {
+        assertThrows(BookingNotFoundException.class, () -> scheduler.cancel("B999"));
     }
 
     @Test
-    public void cancelTwiceFails() {
+    public void cancelTwiceFails() throws Exception {
         Booking b = scheduler.book(ama, townShuttle, gate);
         scheduler.cancel(b.getBookingId());
-        assertThrows(IllegalStateException.class, () -> scheduler.cancel(b.getBookingId()));
+        assertThrows(BookingException.class, () -> scheduler.cancel(b.getBookingId()));
     }
 
     @Test
-    public void studentCanRebookAfterCancelling() {
+    public void studentCanRebookAfterCancelling() throws Exception {
         Booking b = scheduler.book(ama, townShuttle, gate);
         scheduler.cancel(b.getBookingId());
 
@@ -128,7 +127,7 @@ public class ShuttleSchedulerTest {
     }
 
     @Test
-    public void saveThenLoadGivesSameSeatsAndWaitlist(@TempDir File folder) throws IOException {
+    public void saveThenLoadGivesSameSeatsAndWaitlist(@TempDir File folder) throws Exception {
         scheduler.book(ama, townShuttle, madina);
         scheduler.book(kofi, townShuttle, gate);
         scheduler.book(esi, townShuttle, gate);
@@ -149,7 +148,7 @@ public class ShuttleSchedulerTest {
     }
 
     @Test
-    public void waitlistKeepsItsOrderAfterSaveAndLoad(@TempDir File folder) throws IOException {
+    public void waitlistKeepsItsOrderAfterSaveAndLoad(@TempDir File folder) throws Exception {
         // Fill the 1-seat shuttle, then put 15 students on the waitlist
         scheduler.book(ama, townShuttle, gate);
         for (int i = 1; i <= 15; i++) {
@@ -166,5 +165,27 @@ public class ShuttleSchedulerTest {
         for (int i = 1; i <= 15; i++) {
             assertEquals("Waiting" + i, freshShuttle.getWaitlist().poll().getName());
         }
+    }
+
+    @Test
+    public void allBookingExceptionsShareOneParent() {
+        // The GUI catches BookingException, so every rule-breaking exception must extend it
+        assertTrue(new ShuttleFullException("x") instanceof BookingException);
+        assertTrue(new DuplicateBookingException("x") instanceof BookingException);
+        assertTrue(new BookingNotFoundException("x") instanceof BookingException);
+        assertTrue(new BookingClosedException("x") instanceof BookingException);
+    }
+
+    @Test
+    public void sampleBookingsFileLoads() throws Exception {
+        // Checks the demo data in sample-bookings.csv (run from the project folder)
+        ShuttleScheduler withSamples = new ShuttleScheduler();
+        SampleData.addShuttles(withSamples);
+        withSamples.loadFromFile("sample-bookings.csv");
+
+        Shuttle sh1 = withSamples.getShuttles().get(0);
+        assertFalse(sh1.hasFreeSeat());
+        assertEquals("Yaw Asante", sh1.getWaitlist().peek().getName());
+        assertEquals(6, withSamples.getAllBookings().size());
     }
 }
